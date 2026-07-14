@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>生财6月Codex沙龙投票</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 600px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .question {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 30px;
+        }
+
+        .option {
+            padding: 16px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 16px;
+            background: #f9f9f9;
+        }
+
+        .option:hover {
+            border-color: #667eea;
+            background: #f0f0ff;
+        }
+
+        .option.selected {
+            border-color: #667eea;
+            background: #667eea;
+            color: white;
+        }
+
+        .vote-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .vote-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .vote-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .result {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .result h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+
+        .result-btn {
+            margin-top: 20px;
+            padding: 12px 30px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .results-container {
+            display: none;
+            margin-top: 30px;
+        }
+
+        .result-bar {
+            margin-bottom: 15px;
+        }
+
+        .result-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-size: 14px;
+            color: #333;
+        }
+
+        .result-track {
+            height: 30px;
+            background: #f0f0f0;
+            border-radius: 15px;
+            overflow: hidden;
+        }
+
+        .result-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            transition: width 1s;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 10px;
+            color: white;
+            font-size: 12px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🗳️ 生财6月Codex沙龙</h1>
+        <div class="subtitle">你最喜欢哪个项目？</div>
+
+        <div class="question">请选择你最喜欢的项目（每人一票）</div>
+
+        <div class="options" id="options">
+            <div class="option" data-value="选项1" onclick="selectOption(this)">选项1</div>
+            <div class="option" data-value="选项2" onclick="selectOption(this)">选项2</div>
+            <div class="option" data-value="选项3" onclick="selectOption(this)">选项3</div>
+            <div class="option" data-value="选项4" onclick="selectOption(this)">选项4</div>
+            <div class="option" data-value="选项5" onclick="selectOption(this)">选项5</div>
+            <div class="option" data-value="选项6" onclick="selectOption(this)">选项6</div>
+        </div>
+
+        <button class="vote-btn" id="voteBtn" onclick="submitVote()" disabled>提交投票</button>
+
+        <div class="result" id="result">
+            <h2>✅ 投票成功！</h2>
+            <p>感谢你的参与！</p>
+            <button class="result-btn" onclick="showResults()">查看投票结果</button>
+        </div>
+
+        <div class="results-container" id="resultsContainer">
+            <h2 style="text-align: center; color: #667eea; margin-bottom: 20px;">📊 投票结果</h2>
+            <div id="resultsBars"></div>
+            <button class="result-btn" style="margin-top: 20px; width: 100%;" onclick="location.reload()">返回投票</button>
+        </div>
+    </div>
+
+    <script>
+        let selectedOption = null;
+        let votes = JSON.parse(localStorage.getItem('codexVotes') || '{}');
+
+        // 初始化票数
+        if (Object.keys(votes).length === 0) {
+            for (let i = 1; i <= 6; i++) {
+                votes[`选项${i}`] = 0;
+            }
+            localStorage.setItem('codexVotes', JSON.stringify(votes));
+        }
+
+        function selectOption(element) {
+            // 检查是否已投票
+            if (localStorage.getItem('hasVoted')) {
+                alert('你已经投过票了！每人只能投一票。');
+                return;
+            }
+
+            // 移除之前的选择
+            document.querySelectorAll('.option').forEach(opt => {
+                opt.classList.remove('selected');
+            });
+
+            // 选中当前选项
+            element.classList.add('selected');
+            selectedOption = element.dataset.value;
+
+            // 启用提交按钮
+            document.getElementById('voteBtn').disabled = false;
+        }
+
+        function submitVote() {
+            if (!selectedOption) {
+                alert('请先选择一个项目！');
+                return;
+            }
+
+            // 检查是否已投票
+            if (localStorage.getItem('hasVoted')) {
+                alert('你已经投过票了！');
+                return;
+            }
+
+            // 记录投票
+            votes[selectedOption]++;
+            localStorage.setItem('codexVotes', JSON.stringify(votes));
+            localStorage.setItem('hasVoted', 'true');
+            localStorage.setItem('votedOption', selectedOption);
+
+            // 显示成功信息
+            document.getElementById('options').style.display = 'none';
+            document.getElementById('voteBtn').style.display = 'none';
+            document.getElementById('result').style.display = 'block';
+        }
+
+        function showResults() {
+            document.getElementById('result').style.display = 'none';
+            document.getElementById('resultsContainer').style.display = 'block';
+
+            const resultsBars = document.getElementById('resultsBars');
+            resultsBars.innerHTML = '';
+
+            const totalVotes = Object.values(votes).reduce((a, b) => a + b, 0);
+
+            // 按票数排序
+            const sortedVotes = Object.entries(votes).sort((a, b) => b[1] - a[1]);
+
+            sortedVotes.forEach(([option, count]) => {
+                const percentage = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
+
+                const barHtml = `
+                    <div class="result-bar">
+                        <div class="result-label">
+                            <span>${option}</span>
+                            <span>${count} 票 (${percentage}%)</span>
+                        </div>
+                        <div class="result-track">
+                            <div class="result-fill" style="width: ${percentage}%">${percentage}%</div>
+                        </div>
+                    </div>
+                `;
+                resultsBars.innerHTML += barHtml;
+            });
+
+            // 添加总票数
+            resultsBars.innerHTML += `
+                <div style="text-align: center; margin-top: 20px; color: #666; font-size: 14px;">
+                    总投票数：${totalVotes} 票
+                </div>
+            `;
+        }
+
+        // 如果已投票，直接显示结果按钮
+        if (localStorage.getItem('hasVoted')) {
+            document.getElementById('options').style.display = 'none';
+            document.getElementById('voteBtn').style.display = 'none';
+            document.getElementById('result').style.display = 'block';
+        }
+    </script>
+</body>
+</html>
